@@ -78,7 +78,7 @@ impl Install {
 
 /// Makes an installed copy believe it's this version, to try the self-update against the current
 /// release. The restart helper drops it, so it lasts one run.
-pub const PRETEND_VAR: &str = "ARTCRAFT_LAUNCHER_PRETEND_VERSION";
+pub const PRETEND_VAR: &str = "FREEHOLD_LAUNCHER_PRETEND_VERSION";
 
 /// Makes a development build believe it's an installed copy, to try the self-update.
 pub const DEV_VAR: &str = "CRAFT_UPDATE_DEV";
@@ -944,10 +944,10 @@ mod tests {
     /// apostrophes included, and nothing that is incomplete or unknown.
     #[test]
     fn the_update_helper_reads_back_its_arguments() {
-        let exe = Path::new(r"C:\Users\O'Brien\AppData\Local\Programs\ArtCraft Launcher\artcraft-launcher.exe");
-        let msi = Finish::Msi(PathBuf::from(r"C:\Users\O'Brien\AppData\Local\ArtCraft Launcher\cache\artcraft-launcher-0.7.0-windows-x64.msi"));
+        let exe = Path::new(r"C:\Users\O'Brien\AppData\Local\Programs\Freehold\freehold-tools.exe");
+        let msi = Finish::Msi(PathBuf::from(r"C:\Users\O'Brien\AppData\Local\Freehold\cache\freehold-tools-0.7.0-windows-x64.msi"));
         let portable =
-            Finish::Portable { zip: PathBuf::from(r"D:\Tools\x 1.zip"), tmp: PathBuf::from(r"D:\Tools\ArtCraftLauncherData\cache\launcher-update") };
+            Finish::Portable { zip: PathBuf::from(r"D:\Tools\x 1.zip"), tmp: PathBuf::from(r"D:\Tools\FreeholdData\cache\launcher-update") };
         for finish in [msi, portable] {
             let args = helper_args(4242, exe, &finish);
             assert_eq!(args.first().map(OsString::as_os_str), Some(std::ffi::OsStr::new(FINISH_FLAG)));
@@ -985,17 +985,17 @@ mod tests {
     fn a_portable_update_replaces_the_launcher_after_it_exits() {
         use std::io::Write;
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("ArtCraft Launcher");
-        std::fs::create_dir_all(folder.join("ArtCraftLauncherData")).unwrap();
-        std::fs::write(folder.join("artcraft-launcher.exe"), "0.1.0").unwrap();
+        let folder = dir.path().join("Freehold");
+        std::fs::create_dir_all(folder.join("FreeholdData")).unwrap();
+        std::fs::write(folder.join("freehold-tools.exe"), "0.1.0").unwrap();
         std::fs::write(folder.join("portable.txt"), "").unwrap();
-        std::fs::write(folder.join("ArtCraftLauncherData").join("settings.json"), "{}").unwrap();
-        let zip = dir.path().join("artcraft-launcher-0.2.0-windows-x64-portable.zip");
+        std::fs::write(folder.join("FreeholdData").join("settings.json"), "{}").unwrap();
+        let zip = dir.path().join("freehold-tools-0.2.0-windows-x64-portable.zip");
         let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
         let signed_exe = std::fs::read(system_program("cmd.exe")).unwrap();
         for (name, body) in [
-            ("artcraft-launcher-0.2.0-windows-x64-portable/artcraft-launcher.exe", signed_exe.as_slice()),
-            ("artcraft-launcher-0.2.0-windows-x64-portable/portable.txt", b"".as_slice()),
+            ("freehold-tools-0.2.0-windows-x64-portable/freehold-tools.exe", signed_exe.as_slice()),
+            ("freehold-tools-0.2.0-windows-x64-portable/portable.txt", b"".as_slice()),
         ] {
             writer.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
             writer.write_all(body).unwrap();
@@ -1005,7 +1005,7 @@ mod tests {
         let step = Finish::Portable { zip: zip.clone(), tmp: tmp.clone() };
 
         let mut old = std::process::Command::new("ping").args(["-n", "3", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
-        let exe = folder.join("artcraft-launcher.exe");
+        let exe = folder.join("freehold-tools.exe");
         let helper = {
             let (exe, step, pid) = (exe.clone(), step.clone(), old.id());
             std::thread::spawn(move || {
@@ -1017,8 +1017,8 @@ mod tests {
         old.wait().unwrap();
         helper.join().unwrap().unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), signed_exe);
-        assert_eq!(std::fs::read_to_string(folder.join("ArtCraftLauncherData").join("settings.json")).unwrap(), "{}");
-        assert!(!folder.join("artcraft-launcher-0.2.0-windows-x64-portable").exists(), "the zip's folder must not be nested in the launcher's");
+        assert_eq!(std::fs::read_to_string(folder.join("FreeholdData").join("settings.json")).unwrap(), "{}");
+        assert!(!folder.join("freehold-tools-0.2.0-windows-x64-portable").exists(), "the zip's folder must not be nested in the launcher's");
         assert!(!zip.exists() && !tmp.exists(), "the download and the staging folder are removed");
     }
 
@@ -1089,17 +1089,17 @@ mod tests {
         use std::io::Write;
         use std::sync::mpsc::RecvTimeoutError;
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("ArtCraft Launcher");
-        std::fs::create_dir_all(folder.join("ArtCraftLauncherData")).unwrap();
-        let exe = folder.join("artcraft-launcher.exe");
+        let folder = dir.path().join("Freehold");
+        std::fs::create_dir_all(folder.join("FreeholdData")).unwrap();
+        let exe = folder.join("freehold-tools.exe");
         std::fs::write(&exe, "0.1.0").unwrap();
-        std::fs::write(folder.join("ArtCraftLauncherData").join("settings.json"), "{}").unwrap();
-        let zip = dir.path().join("artcraft-launcher-0.2.0-windows-x64-portable.zip");
+        std::fs::write(folder.join("FreeholdData").join("settings.json"), "{}").unwrap();
+        let zip = dir.path().join("freehold-tools-0.2.0-windows-x64-portable.zip");
         let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
         let signed_exe = std::fs::read(system_program("cmd.exe")).unwrap();
         for (name, body) in [
-            ("artcraft-launcher-0.2.0-windows-x64-portable/artcraft-launcher.exe", signed_exe.as_slice()),
-            ("artcraft-launcher-0.2.0-windows-x64-portable/portable.txt", b"".as_slice()),
+            ("freehold-tools-0.2.0-windows-x64-portable/freehold-tools.exe", signed_exe.as_slice()),
+            ("freehold-tools-0.2.0-windows-x64-portable/portable.txt", b"".as_slice()),
         ] {
             writer.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
             writer.write_all(body).unwrap();
@@ -1153,12 +1153,12 @@ mod tests {
             helper.join().unwrap().unwrap();
         });
         assert_eq!(std::fs::read(&exe).unwrap(), signed_exe);
-        assert_eq!(std::fs::read_to_string(folder.join("ArtCraftLauncherData").join("settings.json")).unwrap(), "{}");
+        assert_eq!(std::fs::read_to_string(folder.join("FreeholdData").join("settings.json")).unwrap(), "{}");
         // The update's zip carries `portable.txt`, so the replaced copy is detected as portable
         // and keeps its data in the folder beside the executable.
         assert_eq!(detect(&crate::suite::LAUNCHER, &exe), Some(Install::Portable(exe.clone())));
-        assert_eq!(Paths::for_exe(&crate::suite::LAUNCHER, &exe).unwrap().data, folder.join("ArtCraftLauncherData").join("data"));
-        assert!(!folder.join("artcraft-launcher-0.2.0-windows-x64-portable").exists(), "the zip's folder must not be nested in the launcher's");
+        assert_eq!(Paths::for_exe(&crate::suite::LAUNCHER, &exe).unwrap().data, folder.join("FreeholdData").join("data"));
+        assert!(!folder.join("freehold-tools-0.2.0-windows-x64-portable").exists(), "the zip's folder must not be nested in the launcher's");
         assert!(!zip.exists() && !tmp.exists(), "the download and the staging folder are removed");
     }
 
@@ -1168,18 +1168,18 @@ mod tests {
     #[test]
     fn the_update_helper_refuses_anything_but_the_launchers_own_update() {
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("ArtCraft Launcher");
+        let folder = dir.path().join("Freehold");
         std::fs::create_dir_all(&folder).unwrap();
-        let exe = folder.join("artcraft-launcher.exe");
+        let exe = folder.join("freehold-tools.exe");
         std::fs::write(&exe, "0.1.0").unwrap();
         std::fs::write(folder.join("portable.txt"), "").unwrap();
         let paths = Paths::under(dir.path());
         let cache = paths.cache.clone();
         std::fs::create_dir_all(paths.downloads()).unwrap();
         std::fs::create_dir_all(cache.join(HELPER_DIR)).unwrap();
-        let me = cache.join(HELPER_DIR).join("artcraft-launcher.exe");
+        let me = cache.join(HELPER_DIR).join("freehold-tools.exe");
         std::fs::write(&me, "helper").unwrap();
-        let zip = paths.downloads().join("artcraft-launcher-0.2.0-windows-x64-portable.zip");
+        let zip = paths.downloads().join("freehold-tools-0.2.0-windows-x64-portable.zip");
         std::fs::write(&zip, "zip").unwrap();
         let elsewhere = dir.path().join("elsewhere.zip");
         std::fs::write(&elsewhere, "zip").unwrap();
@@ -1221,11 +1221,11 @@ mod tests {
     #[test]
     fn the_helper_uses_the_portable_launchers_own_folders() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("artcraft-launcher.exe");
+        let exe = dir.path().join("freehold-tools.exe");
         std::fs::write(dir.path().join("portable.txt"), "").unwrap();
         let paths = Paths::for_exe(&crate::suite::LAUNCHER, &exe).unwrap();
-        assert_eq!(paths.cache, dir.path().join("ArtCraftLauncherData").join("cache"));
-        assert_eq!(paths.data, dir.path().join("ArtCraftLauncherData").join("data"));
+        assert_eq!(paths.cache, dir.path().join("FreeholdData").join("cache"));
+        assert_eq!(paths.data, dir.path().join("FreeholdData").join("data"));
     }
 
     /// The launcher quits for an update only when the helper finds the cache the update was
@@ -1235,12 +1235,12 @@ mod tests {
     #[test]
     fn a_launcher_whose_helper_looks_in_other_folders_does_not_quit_for_an_update() {
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("ArtCraft Launcher");
+        let folder = dir.path().join("Freehold");
         std::fs::create_dir_all(&folder).unwrap();
-        let exe = folder.join("artcraft-launcher.exe");
+        let exe = folder.join("freehold-tools.exe");
         std::fs::write(&exe, "0.1.0").unwrap();
-        let own = Paths::under(&folder.join("ArtCraftLauncherData"));
-        let temporary = Paths::under(&dir.path().join("Temp").join("artcraft-launcher"));
+        let own = Paths::under(&folder.join("FreeholdData"));
+        let temporary = Paths::under(&dir.path().join("Temp").join("freehold-tools"));
         for paths in [&own, &temporary] {
             std::fs::create_dir_all(paths.downloads()).unwrap();
         }
@@ -1267,7 +1267,7 @@ mod tests {
         assert!(just_updated_to(&paths, &release));
         // The helper refuses before this process has finished scheduling it.
         mark_installed(&paths, &release);
-        record_failure(&paths, "the update helper only finishes ArtCraft Launcher's own update");
+        record_failure(&paths, "the update helper only finishes Freehold's own update");
         assert!(unmark_unless_scheduled(&paths, Ok(())).is_ok());
         assert!(!just_updated_to(&paths, &release), "a failure the helper recorded must stay recorded");
     }
@@ -1292,9 +1292,9 @@ mod tests {
     #[test]
     fn a_launcher_that_keeps_running_is_not_replaced() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("artcraft-launcher.exe");
+        let exe = dir.path().join("freehold-tools.exe");
         std::fs::write(&exe, "0.1.0").unwrap();
-        let msi = dir.path().join("artcraft-launcher-0.2.0-windows-x64.msi");
+        let msi = dir.path().join("freehold-tools-0.2.0-windows-x64.msi");
         std::fs::write(&msi, "not a package").unwrap();
         let running = std::process::id();
         let started = std::time::Instant::now();
@@ -1345,7 +1345,7 @@ mod tests {
     #[test]
     fn an_unsigned_launcher_refuses_to_update_before_it_quits() {
         let dir = tempfile::tempdir().unwrap();
-        let msi = dir.path().join("artcraft-launcher-0.2.0-windows-x64.msi");
+        let msi = dir.path().join("freehold-tools-0.2.0-windows-x64.msi");
         std::fs::write(&msi, "not a package").unwrap();
         for install in [Install::Msi(system_program("msiexec.exe")), Install::Portable(system_program("msiexec.exe"))] {
             let error = windows_precheck(&crate::suite::LAUNCHER, &install, &Paths::under(dir.path()), &msi).unwrap_err();
@@ -1358,9 +1358,9 @@ mod tests {
     #[test]
     fn an_unsigned_msi_is_never_run() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("artcraft-launcher.exe");
+        let exe = dir.path().join("freehold-tools.exe");
         std::fs::write(&exe, "0.1.0").unwrap();
-        let msi = dir.path().join("artcraft-launcher-0.2.0-windows-x64.msi");
+        let msi = dir.path().join("freehold-tools-0.2.0-windows-x64.msi");
         std::fs::write(&msi, "not a package").unwrap();
         let error = run_step(
             &crate::suite::LAUNCHER,
@@ -1382,18 +1382,18 @@ mod tests {
     fn an_unsigned_program_in_the_portable_zip_is_not_installed() {
         use std::io::Write;
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("ArtCraft Launcher");
+        let folder = dir.path().join("Freehold");
         std::fs::create_dir_all(&folder).unwrap();
-        let exe = folder.join("artcraft-launcher.exe");
+        let exe = folder.join("freehold-tools.exe");
         std::fs::write(&exe, "0.1.0").unwrap();
-        let zip = dir.path().join("artcraft-launcher-0.2.0-windows-x64-portable.zip");
+        let zip = dir.path().join("freehold-tools-0.2.0-windows-x64-portable.zip");
         let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
-        writer.start_file("artcraft-launcher-0.2.0-windows-x64-portable/README.md", zip::write::SimpleFileOptions::default()).unwrap();
-        writer.write_all(b"# ArtCraft Launcher").unwrap();
-        writer.start_file("artcraft-launcher-0.2.0-windows-x64-portable/artcraft-launcher.exe", zip::write::SimpleFileOptions::default()).unwrap();
+        writer.start_file("freehold-tools-0.2.0-windows-x64-portable/README.md", zip::write::SimpleFileOptions::default()).unwrap();
+        writer.write_all(b"# Freehold").unwrap();
+        writer.start_file("freehold-tools-0.2.0-windows-x64-portable/freehold-tools.exe", zip::write::SimpleFileOptions::default()).unwrap();
         writer.write_all(&std::fs::read(system_program("cmd.exe")).unwrap()).unwrap();
         // An unsigned program under a harmless name.
-        writer.start_file("artcraft-launcher-0.2.0-windows-x64-portable/notes.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        writer.start_file("freehold-tools-0.2.0-windows-x64-portable/notes.txt", zip::write::SimpleFileOptions::default()).unwrap();
         writer.write_all(&std::fs::read(std::env::current_exe().unwrap()).unwrap()).unwrap();
         writer.finish().unwrap();
         let tmp = dir.path().join("cache").join(PORTABLE_STAGING);
@@ -1413,18 +1413,18 @@ mod tests {
         use std::io::Write;
         for launcher in [None, Some(b"not a Windows program".as_slice()), Some(b"".as_slice())] {
             let dir = tempfile::tempdir().unwrap();
-            let folder = dir.path().join("ArtCraft Launcher");
-            std::fs::create_dir_all(folder.join("ArtCraftLauncherData")).unwrap();
-            let exe = folder.join("artcraft-launcher.exe");
+            let folder = dir.path().join("Freehold");
+            std::fs::create_dir_all(folder.join("FreeholdData")).unwrap();
+            let exe = folder.join("freehold-tools.exe");
             std::fs::write(&exe, "old launcher").unwrap();
-            let settings = folder.join("ArtCraftLauncherData/settings.json");
+            let settings = folder.join("FreeholdData/settings.json");
             std::fs::write(&settings, "settings").unwrap();
             let zip = dir.path().join("update.zip");
             let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
             writer.start_file("launcher/README.md", zip::write::SimpleFileOptions::default()).unwrap();
             writer.write_all(b"new readme").unwrap();
             if let Some(body) = launcher {
-                writer.start_file("launcher/artcraft-launcher.exe", zip::write::SimpleFileOptions::default()).unwrap();
+                writer.start_file("launcher/freehold-tools.exe", zip::write::SimpleFileOptions::default()).unwrap();
                 writer.write_all(body).unwrap();
             }
             writer.finish().unwrap();
@@ -1447,18 +1447,18 @@ mod tests {
     fn a_portable_update_that_fails_part_way_puts_the_old_files_back() {
         use std::io::Write;
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("ArtCraft Launcher");
+        let folder = dir.path().join("Freehold");
         // A folder where the zip has a file: copying it there fails after the exe was replaced.
         std::fs::create_dir_all(folder.join("NOTICE")).unwrap();
-        let exe = folder.join("artcraft-launcher.exe");
+        let exe = folder.join("freehold-tools.exe");
         std::fs::write(&exe, "0.1.0").unwrap();
-        let zip = dir.path().join("artcraft-launcher-0.2.0-windows-x64-portable.zip");
+        let zip = dir.path().join("freehold-tools-0.2.0-windows-x64-portable.zip");
         let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
         let signed_exe = std::fs::read(system_program("cmd.exe")).unwrap();
         for (name, body) in [
-            ("artcraft-launcher-0.2.0-windows-x64-portable/artcraft-launcher.exe", signed_exe.as_slice()),
-            ("artcraft-launcher-0.2.0-windows-x64-portable/README.md", b"# ArtCraft Launcher".as_slice()),
-            ("artcraft-launcher-0.2.0-windows-x64-portable/NOTICE", b"notice".as_slice()),
+            ("freehold-tools-0.2.0-windows-x64-portable/freehold-tools.exe", signed_exe.as_slice()),
+            ("freehold-tools-0.2.0-windows-x64-portable/README.md", b"# Freehold".as_slice()),
+            ("freehold-tools-0.2.0-windows-x64-portable/NOTICE", b"notice".as_slice()),
         ] {
             writer.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
             writer.write_all(body).unwrap();
@@ -1567,28 +1567,28 @@ mod tests {
     #[test]
     fn the_new_bundle_replaces_the_running_one() {
         fn bundle(at: &Path, version: &str) {
-            let contents = at.join("ArtCraft Launcher.app/Contents");
+            let contents = at.join("Freehold.app/Contents");
             std::fs::create_dir_all(contents.join("MacOS")).unwrap();
             std::fs::write(
                 contents.join("Info.plist"),
                 format!(
                     "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>\
-                     <key>CFBundleIdentifier</key><string>ai.storyteller.artcraft-launcher</string>\
+                     <key>CFBundleIdentifier</key><string>network.mata.freehold-tools</string>\
                      <key>CFBundleShortVersionString</key><string>{version}</string></dict></plist>"
                 ),
             )
             .unwrap();
-            std::fs::write(contents.join("MacOS/ArtCraft Launcher"), version).unwrap();
+            std::fs::write(contents.join("MacOS/Freehold"), version).unwrap();
         }
         let dir = tempfile::tempdir().unwrap();
         let apps = dir.path().join("Applications");
         bundle(&apps, "0.1.0");
         let src = dir.path().join("src");
         bundle(&src, "0.2.0");
-        let dmg = dir.path().join("artcraft-launcher-0.2.0-macos-universal.dmg");
+        let dmg = dir.path().join("freehold-tools-0.2.0-macos-universal.dmg");
         let one_at_a_time = install::macos::DISK_IMAGES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let ok = std::process::Command::new("hdiutil")
-            .args(["create", "-quiet", "-format", "UDZO", "-volname", "ArtCraft Launcher 0.2.0", "-srcfolder"])
+            .args(["create", "-quiet", "-format", "UDZO", "-volname", "Freehold 0.2.0", "-srcfolder"])
             .arg(&src)
             .arg(&dmg)
             .status()
@@ -1596,17 +1596,17 @@ mod tests {
             .success();
         assert!(ok, "hdiutil create failed");
         drop(one_at_a_time);
-        let current = apps.join("ArtCraft Launcher.app");
+        let current = apps.join("Freehold.app");
         let existing = Installed { version: None, source: InstallSource::MacApp, location: current.display().to_string(), package: None };
         // An unsigned test bundle: the signature check has its own tests in `install`.
         let expect = install::macos::Expect { team: None, version: None };
         let placed =
             install::macos::install_dmg(&crate::suite::LAUNCHER, &dmg, Some(&existing), None, false, &Paths::under(dir.path()), &expect).unwrap();
         assert_eq!(placed, current);
-        assert_eq!(std::fs::read_to_string(current.join("Contents/MacOS/ArtCraft Launcher")).unwrap(), "0.2.0");
+        assert_eq!(std::fs::read_to_string(current.join("Contents/MacOS/Freehold")).unwrap(), "0.2.0");
         assert_eq!(
             std::fs::read_dir(&apps).unwrap().map(|e| e.unwrap().file_name()).collect::<Vec<_>>(),
-            [std::ffi::OsString::from("ArtCraft Launcher.app")]
+            [std::ffi::OsString::from("Freehold.app")]
         );
     }
 
@@ -1644,9 +1644,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         for exe in [
             "debug/deps/craft_update-e8899812898c870d",
-            "release/artcraft-launcher",
+            "release/freehold-tools",
             "x86_64-pc-windows-gnu/debug/deps/craft_update-0123456789abcdef",
-            "x86_64-pc-windows-gnu/my-profile/deps/artcraft-launcher-0123456789abcdef",
+            "x86_64-pc-windows-gnu/my-profile/deps/freehold-tools-0123456789abcdef",
         ] {
             let exe = cargo_build_tree(dir.path(), "builds/egui037-craft-libs", exe);
             assert!(is_development_build(&exe, false), "{}", exe.display());
@@ -1658,9 +1658,9 @@ mod tests {
     #[test]
     fn an_installed_copy_in_a_folder_called_target_is_not_a_development_build() {
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("target").join("ArtCraft Launcher");
+        let folder = dir.path().join("target").join("Freehold");
         std::fs::create_dir_all(&folder).unwrap();
-        let exe = folder.join("artcraft-launcher.exe");
+        let exe = folder.join("freehold-tools.exe");
         std::fs::write(&exe, "MZ").unwrap();
         assert!(!is_development_build(&exe, false), "a folder named target is not a build tree");
     }
@@ -1671,7 +1671,7 @@ mod tests {
     fn a_generic_cache_marker_is_not_a_cargo_target_dir() {
         let dir = tempfile::tempdir().unwrap();
         let cache = dir.path().join("cache");
-        let exe = cache.join("ArtCraft Launcher").join("artcraft-launcher");
+        let exe = cache.join("Freehold").join("freehold-tools");
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         std::fs::write(cache.join("CACHEDIR.TAG"), "Signature: 8a477f597d28d172789f06886806bc55\n").unwrap();
         std::fs::write(&exe, "ELF").unwrap();
@@ -1686,9 +1686,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         for (profile, exe) in [
             ("debug", "debug/deps/craft_update-e8899812898c870d"),
-            ("release", "release/artcraft-launcher"),
-            ("my-profile", "my-profile/artcraft-launcher"),
-            ("x86_64-pc-windows-gnu/my-profile", "x86_64-pc-windows-gnu/my-profile/deps/artcraft-launcher-0123456789abcdef"),
+            ("release", "release/freehold-tools"),
+            ("my-profile", "my-profile/freehold-tools"),
+            ("x86_64-pc-windows-gnu/my-profile", "x86_64-pc-windows-gnu/my-profile/deps/freehold-tools-0123456789abcdef"),
         ] {
             let exe = cargo_build_tree_without_rustc_info(dir.path(), profile, exe);
             assert!(is_development_build(&exe, false), "{}", exe.display());
@@ -1701,13 +1701,13 @@ mod tests {
     fn an_incomplete_cargo_layout_is_not_a_development_build() {
         let dir = tempfile::tempdir().unwrap();
         for missing in [".fingerprint", "deps", "build"] {
-            let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/artcraft-launcher");
+            let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/freehold-tools");
             std::fs::remove_dir_all(dir.path().join("target/debug").join(missing)).unwrap();
             assert!(!is_development_build(&exe, false), "missing {missing}");
         }
 
         let dir = tempfile::tempdir().unwrap();
-        let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/artcraft-launcher");
+        let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/freehold-tools");
         std::fs::remove_file(dir.path().join("target").join(CARGO_CACHE_MARKER)).unwrap();
         assert!(!is_development_build(&exe, false), "a profile layout without the target-root marker");
     }
@@ -1721,7 +1721,7 @@ mod tests {
         std::fs::create_dir_all(project.join("src")).unwrap();
         std::fs::write(project.join("Cargo.toml"), "[package]\nname = \"installer\"\n").unwrap();
         cargo_build_tree_without_rustc_info(&project, "debug", "debug/deps/installer-0123456789abcdef");
-        let exe = project.join("dist").join("artcraft-launcher");
+        let exe = project.join("dist").join("freehold-tools");
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         std::fs::write(&exe, "ELF").unwrap();
         assert!(!is_development_build(&exe, false), "{}", exe.display());
@@ -1732,14 +1732,14 @@ mod tests {
     #[test]
     fn marker_directories_are_not_development_builds() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("builds").join("debug").join("deps").join("artcraft-launcher");
+        let exe = dir.path().join("builds").join("debug").join("deps").join("freehold-tools");
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         std::fs::create_dir_all(dir.path().join("builds").join(".rustc_info.json")).unwrap();
         std::fs::write(&exe, "ELF").unwrap();
         assert!(!is_development_build(&exe, false), "a directory named .rustc_info.json");
 
         let dir = tempfile::tempdir().unwrap();
-        let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/artcraft-launcher");
+        let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/freehold-tools");
         let root = dir.path().join("target");
         std::fs::remove_file(root.join(CARGO_CACHE_MARKER)).unwrap();
         std::fs::create_dir(root.join(CARGO_CACHE_MARKER)).unwrap();
@@ -1750,7 +1750,7 @@ mod tests {
     #[test]
     fn a_development_build_can_opt_in_to_updating_itself() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = cargo_build_tree(dir.path(), "builds/egui037-craft-libs", "release/artcraft-launcher");
+        let exe = cargo_build_tree(dir.path(), "builds/egui037-craft-libs", "release/freehold-tools");
         assert!(!is_development_build(&exe, true));
     }
 
@@ -1758,7 +1758,7 @@ mod tests {
     #[test]
     fn a_development_build_without_rustc_info_can_opt_in_to_updating_itself() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = cargo_build_tree_without_rustc_info(dir.path(), "release", "release/artcraft-launcher");
+        let exe = cargo_build_tree_without_rustc_info(dir.path(), "release", "release/freehold-tools");
         assert!(!is_development_build(&exe, true));
     }
 
@@ -1768,7 +1768,7 @@ mod tests {
         // Supply a complete cache-disabled build tree so this checks the updater guard,
         // independent of the runner's location and the ambient `CRAFT_UPDATE_DEV` value.
         let dir = tempfile::tempdir().unwrap();
-        let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/artcraft-launcher");
+        let exe = cargo_build_tree_without_rustc_info(dir.path(), "debug", "debug/deps/freehold-tools");
         assert!(is_development_build(&exe, false), "{} should be inside a Cargo target directory", exe.display());
         assert_eq!(current_at(&crate::suite::LAUNCHER, &exe, false), None);
     }
@@ -1778,21 +1778,21 @@ mod tests {
     #[test]
     fn current_at_rejects_a_development_build_before_detection() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = cargo_build_tree(dir.path(), "builds/egui037-craft-libs", "debug/artcraft-launcher");
+        let exe = cargo_build_tree(dir.path(), "builds/egui037-craft-libs", "debug/freehold-tools");
         assert_eq!(current_at(&crate::suite::LAUNCHER, &exe, false), None);
     }
 
     #[test]
     fn the_launcher_picks_its_own_release_files() {
         let names = [
-            "artcraft-launcher-0.2.0-macos-universal.dmg",
-            "artcraft-launcher-0.2.0-windows-x64.msi",
-            "artcraft-launcher-0.2.0-windows-x64-portable.zip",
-            "artcraft-launcher-0.2.0-linux-x86_64.AppImage",
-            "artcraft-launcher-0.2.0-linux-x86_64.deb",
-            "artcraft-launcher-0.2.0-linux-x86_64.flatpak",
-            "artcraft-launcher-0.2.0-linux-x86_64.pkg.tar.zst",
-            "artcraft-launcher-web-0.2.0.zip",
+            "freehold-tools-0.2.0-macos-universal.dmg",
+            "freehold-tools-0.2.0-windows-x64.msi",
+            "freehold-tools-0.2.0-windows-x64-portable.zip",
+            "freehold-tools-0.2.0-linux-x86_64.AppImage",
+            "freehold-tools-0.2.0-linux-x86_64.deb",
+            "freehold-tools-0.2.0-linux-x86_64.flatpak",
+            "freehold-tools-0.2.0-linux-x86_64.pkg.tar.zst",
+            "freehold-tools-web-0.2.0.zip",
         ];
         let release = Release {
             assets: names.iter().map(|n| crate::release::Asset { name: (*n).into(), size: 1, url: String::new(), sha256: None }).collect(),
@@ -1830,7 +1830,7 @@ mod tests {
             version: version::parse("0.1.0"),
             tag: "v0.1.0".into(),
             assets: vec![crate::release::Asset {
-                name: "artcraft-launcher-0.1.0-linux-x86_64.AppImage".into(),
+                name: "freehold-tools-0.1.0-linux-x86_64.AppImage".into(),
                 size: 1,
                 url: String::new(),
                 sha256: None,
@@ -1865,11 +1865,11 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn parses_flatpak_metadata_for_restart() {
-        let info = "[Application]\nname=ai.storyteller.artcraft-launcher\n\n[Instance]\ninstance-id=155661136\n";
+        let info = "[Application]\nname=network.mata.freehold-tools\n\n[Instance]\ninstance-id=155661136\n";
         assert_eq!(parse_flatpak_instance_id(info), Some("155661136".to_string()));
         assert_eq!(parse_flatpak_instance_id("no instance id here"), None);
 
-        let ps = "Instance   PID    Application\n155661136  842791 ai.storyteller.artcraft-launcher\n";
+        let ps = "Instance   PID    Application\n155661136  842791 network.mata.freehold-tools\n";
         assert_eq!(parse_flatpak_host_pid(ps, "155661136"), Some(842791));
         assert_eq!(parse_flatpak_host_pid(ps, "999999999"), None);
     }
@@ -1879,17 +1879,17 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_flatpak_copy_is_updated_on_the_installation_it_runs_from() {
-        let info = |path: &str| format!("[Application]\nname=ai.storyteller.artcraft-launcher\n\n[Instance]\ninstance-id=1\napp-path={path}\n");
+        let info = |path: &str| format!("[Application]\nname=network.mata.freehold-tools\n\n[Instance]\ninstance-id=1\napp-path={path}\n");
         assert_eq!(
-            parse_flatpak_level(&info("/home/alice/.local/share/flatpak/app/ai.storyteller.artcraft-launcher/x86_64/stable/0a3de1c/files")),
+            parse_flatpak_level(&info("/home/alice/.local/share/flatpak/app/network.mata.freehold-tools/x86_64/stable/0a3de1c/files")),
             Some(FlatpakLevel::User)
         );
         assert_eq!(
-            parse_flatpak_level(&info("/var/lib/flatpak/app/ai.storyteller.artcraft-launcher/x86_64/stable/0a3de1c/files")),
+            parse_flatpak_level(&info("/var/lib/flatpak/app/network.mata.freehold-tools/x86_64/stable/0a3de1c/files")),
             Some(FlatpakLevel::System)
         );
         assert_eq!(parse_flatpak_level(&info("")), None);
-        assert_eq!(parse_flatpak_level(&info("/opt/flatpak/app/ai.storyteller.artcraft-launcher/files")), None);
+        assert_eq!(parse_flatpak_level(&info("/opt/flatpak/app/network.mata.freehold-tools/files")), None);
         // The key belongs to [Instance] only.
         assert_eq!(parse_flatpak_level("[Application]\napp-path=/home/alice/.local/share/flatpak/app/x/files\n"), None);
         assert_eq!(parse_flatpak_level("[Instance]\ninstance-id=123\n"), None);
@@ -1900,11 +1900,11 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn only_a_bundle_origin_counts_as_the_release_bundle() {
-        assert!(is_bundle_origin(&crate::suite::LAUNCHER, "artcraft-launcher-origin"));
-        assert!(is_bundle_origin(&crate::suite::LAUNCHER, "artcraft-launcher2-origin"));
+        assert!(is_bundle_origin(&crate::suite::LAUNCHER, "freehold-tools-origin"));
+        assert!(is_bundle_origin(&crate::suite::LAUNCHER, "freehold-tools2-origin"));
         assert!(!is_bundle_origin(&crate::suite::LAUNCHER, "flathub"));
         assert!(!is_bundle_origin(&crate::suite::LAUNCHER, "flathub-beta"));
-        assert!(!is_bundle_origin(&crate::suite::LAUNCHER, "artcraft-launcher-beta-origin"));
+        assert!(!is_bundle_origin(&crate::suite::LAUNCHER, "freehold-tools-beta-origin"));
         assert!(!is_bundle_origin(&crate::suite::LAUNCHER, "photocraft-origin"));
         assert!(is_bundle_origin(&crate::suite::PHOTOCRAFT, "photocraft-origin"));
         assert!(!is_bundle_origin(&crate::suite::LAUNCHER, ""));

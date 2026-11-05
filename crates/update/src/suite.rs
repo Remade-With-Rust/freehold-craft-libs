@@ -5,28 +5,28 @@
 
 use crate::app::App;
 
-pub const PHOTOCRAFT: App = App::new("photocraft", "PhotoCraft", "Image editing", "storytold/photocraft");
-pub const VECTORCRAFT: App = App::new("vectorcraft", "VectorCraft", "Vector illustration", "storytold/vectorcraft");
-pub const FILMCRAFT: App = App::new("filmcraft", "FilmCraft", "Video editing, color and sound", "storytold/filmcraft");
-pub const LIGHTCRAFT: App = App::new("lightcraft", "LightCraft", "Photo library and raw development", "storytold/lightcraft");
+pub const PHOTOCRAFT: App = App::new("photocraft", "PhotoCraft", "Image editing", "freehold/photocraft");
+pub const VECTORCRAFT: App = App::new("vectorcraft", "VectorCraft", "Vector illustration", "freehold/vectorcraft");
+pub const FILMCRAFT: App = App::new("filmcraft", "FilmCraft", "Video editing, color and sound", "freehold/filmcraft");
+pub const LIGHTCRAFT: App = App::new("lightcraft", "LightCraft", "Photo library and raw development", "freehold/lightcraft");
 pub const PDFCRAFT: App = App {
     former_ids: &["printcraft"],
     former_names: &["PrintCraft"],
-    ..App::new("pdfcraft", "PdfCraft", "Reading, organizing and protecting PDFs", "storytold/pdfcraft")
+    ..App::new("pdfcraft", "PdfCraft", "Reading, organizing and protecting PDFs", "freehold/pdfcraft")
 };
-pub const EFFECTCRAFT: App = App::new("effectcraft", "EffectCraft", "Motion graphics and visual effects", "storytold/effectcraft");
-pub const DESIGNCRAFT: App = App::new("designcraft", "DesignCraft", "Page layout and publishing", "storytold/designcraft");
-pub const FIGCRAFT: App = App::new("figcraft", "FigCraft", "Interface design and prototyping", "storytold/figcraft");
-pub const WORDCRAFT: App = App::new("wordcraft", "WordCraft", "Writing and document design", "storytold/wordcraft");
-pub const SOUNDCRAFT: App = App::new("soundcraft", "SoundCraft", "Recording, editing and mixing audio", "storytold/soundcraft");
-pub const DECKCRAFT: App = App::new("deckcraft", "DeckCraft", "Presentations and slide shows", "storytold/deckcraft");
-pub const CADCRAFT: App = App::new("cadcraft", "CADCraft", "Computer-aided design and drafting", "storytold/cadcraft");
-pub const GRIDCRAFT: App = App::new("gridcraft", "GridCraft", "Spreadsheets and data", "storytold/gridcraft");
+pub const EFFECTCRAFT: App = App::new("effectcraft", "EffectCraft", "Motion graphics and visual effects", "freehold/effectcraft");
+pub const DESIGNCRAFT: App = App::new("designcraft", "DesignCraft", "Page layout and publishing", "freehold/designcraft");
+pub const FIGCRAFT: App = App::new("figcraft", "FigCraft", "Interface design and prototyping", "freehold/figcraft");
+pub const WORDCRAFT: App = App::new("wordcraft", "WordCraft", "Writing and document design", "freehold/wordcraft");
+pub const SOUNDCRAFT: App = App::new("soundcraft", "SoundCraft", "Recording, editing and mixing audio", "freehold/soundcraft");
+pub const DECKCRAFT: App = App::new("deckcraft", "DeckCraft", "Presentations and slide shows", "freehold/deckcraft");
+pub const CADCRAFT: App = App::new("cadcraft", "CADCraft", "Computer-aided design and drafting", "freehold/cadcraft");
+pub const GRIDCRAFT: App = App::new("gridcraft", "GridCraft", "Spreadsheets and data", "freehold/gridcraft");
 
 /// ArtCraft Launcher, described like a Craft App so it updates itself with the same machinery
 /// (asset names `artcraft-launcher-<ver>-…`, bundle id `ai.storyteller.artcraft-launcher`,
 /// `ArtCraft Launcher.app`). Not part of [`SUITE`].
-pub const LAUNCHER: App = App::new("artcraft-launcher", "ArtCraft Launcher", "Installs and updates the Craft App Suite", "storytold/craft-launcher");
+pub const LAUNCHER: App = App::new("freehold-tools", "Freehold", "Installs and updates the Craft App Suite", "freehold/craft-launcher");
 
 /// The Craft App Suite, in getartcraft.com's display order.
 pub const SUITE: [App; 13] = [
@@ -61,7 +61,7 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), SUITE.len());
         for a in &SUITE {
-            assert_eq!(a.repo, format!("storytold/{}", a.id));
+            assert_eq!(a.repo, format!("freehold/{}", a.id));
             assert_eq!(a.name.to_lowercase(), a.id);
         }
         assert!(by_id(LAUNCHER.id).is_none());
