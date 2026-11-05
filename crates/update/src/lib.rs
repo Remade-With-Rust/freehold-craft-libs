@@ -3,6 +3,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 pub mod app;
+pub mod approved;
 pub mod desktop_entry;
 pub mod detect;
 pub mod distro;
@@ -50,16 +51,12 @@ pub use version::{Version, is_newer, parse as parse_version};
 #[cfg(feature = "egui")]
 pub use dialog::{CheckResultDialog, CheckResultResponse, StartupPrompt, StartupPromptResponse};
 
-/// Checks for an update against GitHub releases for the given app.
-pub fn check_for_update(app: &App, http: &Http, current_version: &str) -> Result<Option<Release>, String> {
+/// Checks for the update MATA has named for this app (see [`approved`]). Opens no connection.
+pub fn check_for_update(app: &App, current_version: &str) -> Result<Option<Release>, String> {
     let version = self_update::current_version(app, current_version).map(|v| v.to_string());
     let current_version = version.as_deref().unwrap_or(current_version);
-    let url = format!("https://api.github.com/repos/{}/releases?per_page=30", app.repo);
-    match http.get_api(&url, None)? {
-        crate::http::Fetched::Body { text, .. } => offered_release(&text, app.repo, current_version),
-        crate::http::Fetched::RateLimited { .. } => Err("GitHub's request limit was reached".into()),
-        crate::http::Fetched::NotModified | crate::http::Fetched::NotFound => Ok(None),
-    }
+    let file = approved::path().ok_or(approved::NOTHING_APPROVED)?;
+    approved::read(&file, app, current_version)
 }
 
 /// Unix seconds now.
@@ -69,6 +66,7 @@ pub fn now() -> i64 {
 
 /// The release in GitHub's release list `json` to offer a copy running `current_version`, if any:
 /// the latest published release, when [`version::offers_update`] says so.
+#[cfg(test)]
 fn offered_release(json: &str, repo: &str, current_version: &str) -> Result<Option<Release>, String> {
     let latest = crate::release::parse_github_release_list(json, repo, false)?;
     Ok(latest.filter(|release| {

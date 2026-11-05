@@ -365,9 +365,6 @@ impl CheckResultDialog {
                                 let alert_color = Color32::from_rgb(225, 95, 30);
                                 ui.label(RichText::new("Could not check for updates.").size(12.5).strong().color(alert_color));
                                 ui.add(egui::Label::new(RichText::new(error).size(12.0).color(text_muted)).selectable(true));
-                                ui.label(
-                                    RichText::new(format!("All releases are listed at {}", self.app.releases_url())).size(11.5).color(text_muted),
-                                );
                             }
                             Status::Idle => {}
                         }
@@ -928,7 +925,7 @@ mod tests {
         assert!(text.contains("PhotoCraft 0.1.0 is the newest version available.") && text.contains("OK"), "{text}");
         let (response, failed) = run(&ctx, &Status::Failed("no network".into()), Vec::new());
         let text = painted_text(&failed);
-        for want in ["Could not check for updates.", "no network", "All releases are listed at https://github.com/", "CHECK AGAIN", "OK"] {
+        for want in ["Could not check for updates.", "no network", "CHECK AGAIN", "OK"] {
             assert!(text.contains(want), "{want} missing in {text}");
         }
         assert_eq!(response, CheckResultResponse::None);

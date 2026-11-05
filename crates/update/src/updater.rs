@@ -170,6 +170,11 @@ impl Updater {
             self.requested = true;
             self.status = Status::Checking;
         }
+        // MATA named nothing: no thread, nothing read. A requested check says so; one at start doesn't.
+        if self.source.is_none() && crate::approved::path().is_none() {
+            self.finish_check(Err(crate::approved::NOTHING_APPROVED.into()));
+            return;
+        }
         if self.check.is_some() {
             return;
         }
@@ -183,7 +188,7 @@ impl Updater {
         let spawned = std::thread::Builder::new().name("update-check".into()).spawn(move || {
             let ask = || match source {
                 Some(ask) => ask(),
-                None => Http::new(&format!("{}/Update", app.name)).and_then(|http| check_for_update(app, &http, &version)),
+                None => check_for_update(app, &version),
             };
             let answer =
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(ask)).unwrap_or_else(|_| Err("the update check failed unexpectedly".into()));
@@ -302,7 +307,8 @@ impl Updater {
             StartupPromptResponse::Download => {
                 let url = prompt.release.html_url.clone();
                 self.prompt = None;
-                Action::OpenUrl(url)
+                // A release MATA named has no public page to send anyone to.
+                if url.is_empty() { Action::None } else { Action::OpenUrl(url) }
             }
             StartupPromptResponse::Later => {
                 // An installation carries on and reports through `tick`.
@@ -360,7 +366,7 @@ impl Updater {
 fn install(app: &'static App, installed: &self_update::Install, mut release: Release, version: &str) -> Result<(), String> {
     let http = Http::new(&format!("{}/Update", app.name)).map_err(|e| format!("could not initialize HTTP: {e}"))?;
     if release.assets.is_empty()
-        && let Some(full) = check_for_update(app, &http, version).map_err(|e| format!("could not fetch release assets: {e}"))?
+        && let Some(full) = check_for_update(app, version).map_err(|e| format!("could not fetch release assets: {e}"))?
     {
         release = full;
     }
@@ -373,6 +379,22 @@ fn install(app: &'static App, installed: &self_update::Install, mut release: Rel
 mod tests {
     use super::*;
     use crate::suite::PHOTOCRAFT;
+
+    static NOT_NAMED: App = App::new("freehold-test", "Freehold Test", "", "");
+
+    #[test]
+    fn with_nothing_named_no_check_starts_and_a_requested_one_says_why() {
+        assert!(crate::approved::path().is_none(), "this test needs {} unset", crate::approved::ENV);
+        let ctx = egui::Context::default();
+        let mut updater = Updater::new(&NOT_NAMED, "0.1.0").with_pins_path(no_pins());
+        updater.check_at_start(&ctx);
+        assert!(updater.check.is_none(), "no thread was to start");
+        assert_eq!(updater.status(), &Status::Idle, "a check at start says nothing");
+        assert!(!updater.prompt_open());
+        updater.check_now(&ctx);
+        assert!(updater.check.is_none(), "no thread was to start");
+        assert_eq!(updater.status(), &Status::Failed(crate::approved::NOTHING_APPROVED.into()));
+    }
 
     /// An updater that never reads the real version-choice file.
     fn updater(answer: Checked) -> Updater {
