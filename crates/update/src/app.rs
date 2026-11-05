@@ -36,7 +36,7 @@ impl App {
 
     /// `ai.storyteller.<id>`: macOS bundle id, Flatpak id and Linux desktop-file id.
     pub fn bundle_id(&self) -> String {
-        format!("network.mata.{}", self.id)
+        format!("network.mata.{}", self.id.replace('-', "."))
     }
 
     pub fn releases_url(&self) -> String {
