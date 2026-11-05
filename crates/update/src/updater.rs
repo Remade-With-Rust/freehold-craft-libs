@@ -350,6 +350,11 @@ impl Updater {
             self.requested = true;
             self.status = Status::Checking;
         }
+        // MATA named nothing: no thread, nothing read. A requested check says so; one at start doesn't.
+        if self.source.is_none() && crate::approved::path().is_none() {
+            self.finish_check(Err(crate::approved::NOTHING_APPROVED.into()));
+            return;
+        }
         if self.check.is_some() {
             return;
         }
@@ -363,7 +368,7 @@ impl Updater {
         let spawned = std::thread::Builder::new().name("update-check".into()).spawn(move || {
             let ask = || match source {
                 Some(ask) => ask(),
-                None => Http::new(&format!("{}/Update", app.name)).and_then(|http| check_for_update(app, &http, &version)),
+                None => check_for_update(app, &version),
             };
             let answer =
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(ask)).unwrap_or_else(|_| Err("the update check failed unexpectedly".into()));
@@ -694,7 +699,7 @@ fn deliver(app: &App, tx: &Sender<Result<Restart, Failure>>, exiting: &Mutex<boo
 fn install(app: &'static App, installed: &self_update::Install, mut release: Release, version: &str) -> Result<Restart, String> {
     let http = Http::new(&format!("{}/Update", app.name)).map_err(|e| format!("could not initialize HTTP: {e}"))?;
     if release.assets.is_empty()
-        && let Some(full) = check_for_update(app, &http, version).map_err(|e| format!("could not fetch release assets: {e}"))?
+        && let Some(full) = check_for_update(app, version).map_err(|e| format!("could not fetch release assets: {e}"))?
     {
         release = full;
     }
@@ -707,19 +712,37 @@ fn install(app: &'static App, installed: &self_update::Install, mut release: Rel
 /// `Release` from its own feed or cache, so the link isn't always one GitHub's parser checked).
 /// A link that fails the check falls back to the app's releases page: the prompt has closed, so
 /// Download must still open something.
-fn download_action(app: &App, release: &Release) -> Action {
-    let safe = crate::release::safe_web_link;
-    if safe(&release.html_url) {
-        return Action::OpenUrl(release.html_url.clone());
+///
+/// Freehold: a release MATA named has no public page, and the app's releases page is upstream's, so
+/// there is no fallback: an empty or unsafe link opens nothing.
+fn download_action(_app: &App, release: &Release) -> Action {
+    if !release.html_url.is_empty() && crate::release::safe_web_link(&release.html_url) {
+        Action::OpenUrl(release.html_url.clone())
+    } else {
+        Action::None
     }
-    let releases = app.releases_url();
-    if safe(&releases) { Action::OpenUrl(releases) } else { Action::None }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::suite::PHOTOCRAFT;
+
+    static NOT_NAMED: App = App::new("freehold-test", "Freehold Test", "", "");
+
+    #[test]
+    fn with_nothing_named_no_check_starts_and_a_requested_one_says_why() {
+        assert!(crate::approved::path().is_none(), "this test needs {} unset", crate::approved::ENV);
+        let ctx = egui::Context::default();
+        let mut updater = Updater::new(&NOT_NAMED, "0.1.0").with_pins_path(no_pins());
+        updater.check_at_start(&ctx);
+        assert!(updater.check.is_none(), "no thread was to start");
+        assert_eq!(updater.status(), &Status::Idle, "a check at start says nothing");
+        assert!(!updater.prompt_open());
+        updater.check_now(&ctx);
+        assert!(updater.check.is_none(), "no thread was to start");
+        assert_eq!(updater.status(), &Status::Failed(crate::approved::NOTHING_APPROVED.into()));
+    }
 
     /// An updater that never reads the real version-choice file.
     fn updater(answer: Checked) -> Updater {
@@ -751,7 +774,8 @@ mod tests {
         let with = |url: &str| Release { html_url: url.into(), ..newer() };
         let page = "https://github.com/freehold/photocraft/releases/tag/v9.0.0";
         assert_eq!(download_action(&PHOTOCRAFT, &with(page)), Action::OpenUrl(page.into()));
-        let releases = Action::OpenUrl(PHOTOCRAFT.releases_url());
+        // Freehold: no fallback to a releases page.
+        let releases = Action::None;
         for bad in [
             "",
             "http://github.com/x",
@@ -766,11 +790,11 @@ mod tests {
         }
     }
 
-    /// #391: the fallback passes the check for every app, so Download always opens a page.
+    /// Freehold: a release MATA named (no public page) opens nothing, for every app.
     #[test]
-    fn every_releases_page_is_a_safe_web_link() {
+    fn a_release_mata_named_opens_no_page() {
         for app in crate::suite::SUITE.iter().chain([&crate::suite::LAUNCHER]) {
-            assert!(crate::release::safe_web_link(&app.releases_url()), "{}", app.id);
+            assert_eq!(download_action(app, &Release { html_url: String::new(), ..newer() }), Action::None, "{}", app.id);
         }
         let broken = App::new("x", "X", "x", "a|b/c");
         assert_eq!(download_action(&broken, &Release { html_url: "javascript:x".into(), ..newer() }), Action::None);
