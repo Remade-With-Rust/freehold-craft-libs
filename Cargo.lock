@@ -924,6 +924,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-font-pack"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "log",
+ "sha2",
+ "tempfile",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "craft-font-store"
 version = "0.1.0"
 dependencies = [
