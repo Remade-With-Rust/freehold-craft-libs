@@ -108,10 +108,10 @@ mod tests {
         assert_eq!(parse_rpm("gridcraft|0.3.0\n"), [("gridcraft".into(), "0.3.0".into())]);
         assert_eq!(parse_pacman("photocraft-bin 0.5.0-1\nlinux 6.11.1.arch1-1\n").len(), 2);
         assert_eq!(
-            parse_flatpak_list("ai.storyteller.wordcraft\t\nai.storyteller.cadcraft\t0.3.0\n"),
-            [("ai.storyteller.wordcraft".into(), String::new()), ("ai.storyteller.cadcraft".into(), "0.3.0".into())]
+            parse_flatpak_list("network.mata.wordcraft\t\nnetwork.mata.cadcraft\t0.3.0\n"),
+            [("network.mata.wordcraft".into(), String::new()), ("network.mata.cadcraft".into(), "0.3.0".into())]
         );
-        let info = "\nWordCraft - Word processor\n\n          ID: ai.storyteller.wordcraft\n     Version: 0.3.0\n      Branch: master\n";
+        let info = "\nWordCraft - Word processor\n\n          ID: network.mata.wordcraft\n     Version: 0.3.0\n      Branch: master\n";
         assert_eq!(parse_flatpak_info(info).as_deref(), Some("0.3.0"));
         assert_eq!(parse_flatpak_info("Version: \n"), None);
     }
@@ -121,16 +121,16 @@ mod tests {
         let photo = App::by_id("photocraft").unwrap();
         let deb_names = candidate_names(photo, InstallSource::Deb);
         assert!(deb_names.contains(&"photocraft".to_string()));
-        assert!(deb_names.contains(&"ai.storyteller.photocraft".to_string()));
+        assert!(deb_names.contains(&"network.mata.photocraft".to_string()));
 
         let rpm_names = candidate_names(photo, InstallSource::Rpm);
         assert!(rpm_names.contains(&"photocraft".to_string()));
-        assert!(rpm_names.contains(&"ai.storyteller.photocraft".to_string()));
+        assert!(rpm_names.contains(&"network.mata.photocraft".to_string()));
 
         let pacman_names = candidate_names(photo, InstallSource::Pacman);
         assert!(pacman_names.contains(&"photocraft".to_string()));
         assert!(pacman_names.contains(&"photocraft-bin".to_string()));
-        assert!(pacman_names.contains(&"ai.storyteller.photocraft".to_string()));
+        assert!(pacman_names.contains(&"network.mata.photocraft".to_string()));
     }
 
     #[test]
@@ -151,7 +151,7 @@ mod tests {
     fn prefers_managers_in_order_and_reads_revisions() {
         let photo = App::by_id("photocraft").unwrap();
         let mut installed = pkgs(InstallSource::Deb, parse_dpkg("photocraft|installed|0.5.0-1\n"));
-        installed.extend(pkgs(InstallSource::Flatpak, parse_flatpak_list("ai.storyteller.photocraft\t0.4.0\n")));
+        installed.extend(pkgs(InstallSource::Flatpak, parse_flatpak_list("network.mata.photocraft\t0.4.0\n")));
         let hit = find(photo, &installed, &[InstallSource::Deb, InstallSource::Flatpak]).unwrap();
         assert_eq!(hit.manager, InstallSource::Deb);
         // 0.5.0-1 is the 0.5.0 release, not a pre-release of it.

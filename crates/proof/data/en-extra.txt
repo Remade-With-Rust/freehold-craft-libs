@@ -4,7 +4,6 @@
 # inflection rules in crates/proof/src/lib.rs, so list "desktop", not "desktops".
 airbag
 airfare
-artcraft
 autocomplete
 autocorrect
 autofill
@@ -231,7 +230,6 @@ wifi
 wiki
 wikipedia
 wireframe
-wordcraft
 workaround
 workflow
 workforce

@@ -96,7 +96,7 @@ fn search_tiers(lo_exts: Option<&[String]>) -> (Vec<PathBuf>, Vec<PathBuf>) {
     if cfg!(windows) {
         for var in ["LOCALAPPDATA", "APPDATA"] {
             if let Some(base) = std::env::var_os(var).filter(|v| !v.is_empty()).map(PathBuf::from) {
-                dirs.push(base.join("WordCraft").join("dictionaries"));
+                dirs.push(base.join("Freehold Docs").join("dictionaries"));
                 system.push(base.join("hunspell"));
             }
         }
@@ -110,7 +110,7 @@ fn search_tiers(lo_exts: Option<&[String]>) -> (Vec<PathBuf>, Vec<PathBuf>) {
         if let Some(h) = &home {
             // An app started from Finder or the Dock doesn't see `WORDCRAFT_DICTIONARIES`; this
             // folder needs no setting (#1063).
-            dirs.push(h.join("Library/Application Support/WordCraft/dictionaries"));
+            dirs.push(h.join("Library/Application Support/Freehold Docs/dictionaries"));
             system.push(h.join("Library/Spelling"));
         }
         system.push(PathBuf::from("/Library/Spelling"));
@@ -120,7 +120,7 @@ fn search_tiers(lo_exts: Option<&[String]>) -> (Vec<PathBuf>, Vec<PathBuf>) {
     } else {
         // Nor does one started from a desktop launcher (#1063).
         if let Some(data) = xdg_data_home(std::env::var_os("XDG_DATA_HOME"), home.as_deref()) {
-            dirs.push(data.join("wordcraft").join("dictionaries"));
+            dirs.push(data.join("freehold-docs").join("dictionaries"));
         }
         if let Some(h) = &home {
             system.push(h.join(".local/share/hunspell"));
@@ -242,7 +242,7 @@ pub fn user_dirs() -> Vec<PathBuf> {
     let env = std::env::var_os("WORDCRAFT_DICTIONARIES").filter(|v| !v.is_empty()).map(PathBuf::from);
     let wordcraft_own = |d: &Path| {
         d.file_name().is_some_and(|n| n == "dictionaries")
-            && d.parent().and_then(Path::file_name).is_some_and(|n| n.eq_ignore_ascii_case("wordcraft"))
+            && d.parent().and_then(Path::file_name).is_some_and(|n| n.eq_ignore_ascii_case("freehold-docs") || n == "Freehold Docs")
     };
     search_dirs(None).into_iter().filter(|d| Some(d) == extra.as_ref() || Some(d) == env.as_ref() || wordcraft_own(d)).collect()
 }
@@ -741,11 +741,11 @@ mod tests {
         let dirs = search_dirs(None);
         let at = |suffix: &str| dirs.iter().position(|d| d.ends_with(suffix));
         let (app, shared) = if cfg!(windows) {
-            ("WordCraft/dictionaries", "hunspell")
+            ("Freehold Docs/dictionaries", "hunspell")
         } else if cfg!(target_os = "macos") {
-            ("Application Support/WordCraft/dictionaries", "/Library/Spelling")
+            ("Application Support/Freehold Docs/dictionaries", "/Library/Spelling")
         } else {
-            ("wordcraft/dictionaries", "/usr/share/hunspell")
+            ("freehold-docs/dictionaries", "/usr/share/hunspell")
         };
         assert!(matches!((at(app), at(shared)), (Some(app), Some(shared)) if app < shared), "{dirs:?}");
     }
@@ -1044,5 +1044,16 @@ mod tests {
         assert!(!d.contains("aðaç") && !d.contains("ýþýk") && !d.contains("Ýzmir"));
         assert!(!d.contains("ağaçs") && !d.contains("ışıklar") && !d.contains("şişelar"), "only the rules' suffixes, on the stems that take them");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+
+#[cfg(test)]
+mod freehold_tests {
+    #[test]
+    fn the_apps_own_dictionary_folder_counts_as_the_users() {
+        let own = |d: &std::path::PathBuf| d.ends_with("Freehold Docs/dictionaries") || d.ends_with("freehold-docs/dictionaries");
+        assert!(super::search_dirs(None).iter().any(own));
+        assert!(super::user_dirs().iter().any(own));
     }
 }
