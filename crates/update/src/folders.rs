@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn inside_a_flatpak_the_hosts_data_folder_is_used() {
         let home = Some(PathBuf::from("/home/u"));
-        let sandboxed = Some(PathBuf::from("/home/u/.var/app/ai.storyteller.artcraft-launcher/data"));
+        let sandboxed = Some(PathBuf::from("/home/u/.var/app/network.mata.freehold-tools/data"));
         let host = Some(PathBuf::from("/srv/u/data"));
         assert_eq!(pick_host_data_dir(true, host.clone(), home.clone(), sandboxed.clone()), host);
         assert_eq!(pick_host_data_dir(true, None, home.clone(), sandboxed.clone()), Some(PathBuf::from("/home/u/.local/share")));

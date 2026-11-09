@@ -210,7 +210,7 @@ pub(crate) mod windows {
 
     /// The install folder the launcher's per-user wizard records in HKCU, when it recorded one.
     fn recorded_dir(app: &App) -> Option<PathBuf> {
-        let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey(format!(r"Software\Learning Machines LLC\{}", app.name)).ok()?;
+        let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey(format!(r"Software\Freehold\{}", app.name)).ok()?;
         let dir: String = key.get_value("InstallDir").ok()?;
         let dir = dir.trim();
         (!dir.is_empty()).then(|| PathBuf::from(dir))
@@ -244,14 +244,14 @@ mod tests {
 
     #[test]
     fn an_exe_no_registration_names_is_not_an_msi_copy() {
-        let registered = [(MsiScope::PerMachine, p(r"C:\Program Files\ArtCraft\GridCraft\gridcraft.exe"))];
+        let registered = [(MsiScope::PerMachine, p(r"C:\Program Files\Freehold\GridCraft\gridcraft.exe"))];
         assert_eq!(match_registration(&p(r"D:\Tools\GridCraft\gridcraft.exe"), &registered), None);
         assert_eq!(match_registration(&p(r"D:\Tools\GridCraft\gridcraft.exe"), &[]), None);
     }
 
     #[test]
     fn a_copy_registered_in_both_hives_stops_before_any_lookup() {
-        let exe = p(r"C:\Program Files\ArtCraft\GridCraft\gridcraft.exe");
+        let exe = p(r"C:\Program Files\Freehold\GridCraft\gridcraft.exe");
         let copy = match_registration(&exe, &[(MsiScope::PerMachine, exe.clone()), (MsiScope::PerUser, exe.clone())]).unwrap();
         assert_eq!(copy, MsiCopy::Conflicting);
         assert!(update_arguments(copy, &codes(&[CODE]), |_| panic!("must not look up"), |_| panic!("must not read the records")).is_err());
@@ -332,7 +332,7 @@ mod tests {
 
     #[test]
     fn the_helper_restarts_the_one_exe_the_registrations_name() {
-        let moved = p(r"C:\Program Files\ArtCraft\GridCraft\gridcraft.exe");
+        let moved = p(r"C:\Program Files\Freehold\GridCraft\gridcraft.exe");
         assert_eq!(registered_exe(&[(MsiScope::PerMachine, moved.clone())]), Some(moved.clone()));
         assert_eq!(registered_exe(&[(MsiScope::PerMachine, moved.clone()), (MsiScope::PerUser, moved.clone())]), Some(moved));
         assert_eq!(registered_exe(&[]), None);
@@ -343,8 +343,8 @@ mod tests {
     #[test]
     fn app_paths_values_may_be_quoted() {
         assert_eq!(
-            app_path_value(r#""C:\Program Files\ArtCraft\GridCraft\gridcraft.exe""#),
-            Some(p(r"C:\Program Files\ArtCraft\GridCraft\gridcraft.exe"))
+            app_path_value(r#""C:\Program Files\Freehold\GridCraft\gridcraft.exe""#),
+            Some(p(r"C:\Program Files\Freehold\GridCraft\gridcraft.exe"))
         );
         assert_eq!(app_path_value("  "), None);
     }

@@ -38,7 +38,7 @@ static APP: craft_update::App = PHOTOCRAFT;
 fn dialog_screenshots() {
     let Some(dir) = std::env::var_os("CRAFT_UPDATE_SNAPSHOT_DIR").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
-    let long_error = "couldn't reach https://api.github.com/repos/storytold/photocraft/releases/latest: \
+    let long_error = "couldn't reach https://api.github.com/repos/freehold/photocraft/releases/latest: \
         connection timed out after 30 seconds (os error 110); check the network or proxy settings";
     let states: [(&str, Option<Status>); 4] = [
         ("checking", Some(Status::Checking)),

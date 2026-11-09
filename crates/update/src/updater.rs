@@ -749,7 +749,7 @@ mod tests {
     #[test]
     fn download_opens_only_a_safe_release_page() {
         let with = |url: &str| Release { html_url: url.into(), ..newer() };
-        let page = "https://github.com/storytold/photocraft/releases/tag/v9.0.0";
+        let page = "https://github.com/freehold/photocraft/releases/tag/v9.0.0";
         assert_eq!(download_action(&PHOTOCRAFT, &with(page)), Action::OpenUrl(page.into()));
         let releases = Action::OpenUrl(PHOTOCRAFT.releases_url());
         for bad in [
@@ -760,7 +760,7 @@ mod tests {
             "https://evil.example/a|calc",
             "https://user@evil.example/",
             "https://x.example/a b",
-            "https://github.com/storytold/photocraft/releases/tag/v9&calc",
+            "https://github.com/freehold/photocraft/releases/tag/v9&calc",
         ] {
             assert_eq!(download_action(&PHOTOCRAFT, &with(bad)), releases, "{bad:?}");
         }
@@ -1496,12 +1496,12 @@ mod tests {
         u.check_now(&ctx);
         assert_eq!(u.status(), &Status::Ready, "the helper is still waiting");
         assert!(u.prompt.as_ref().is_some_and(|p| p.is_ready), "the prompt offers Restart to Update");
-        self_update::record_failure(&paths, "ArtCraft Launcher is still running");
+        self_update::record_failure(&paths, "Freehold is still running");
         u.check_now(&ctx);
-        assert_eq!(u.status(), &Status::InstallFailed("ArtCraft Launcher is still running".into()));
+        assert_eq!(u.status(), &Status::InstallFailed("Freehold is still running".into()));
         assert!(!u.installed, "the update is on offer again");
         let prompt = u.prompt.as_ref().map(|p| (p.is_installing, p.is_ready, p.message()));
-        let reason = "The update could not be installed: ArtCraft Launcher is still running".to_owned();
+        let reason = "The update could not be installed: Freehold is still running".to_owned();
         assert_eq!(prompt, Some((false, false, Some(reason))), "the prompt no longer offers Restart to Update");
         assert!(!u.close_wanted, "no close is asked for");
         assert_eq!(frame(&mut u, &ctx, true), Action::None);
@@ -1530,9 +1530,9 @@ mod tests {
         assert!(tx.send(Ok(Restart::scheduled())).is_ok());
         u.tick(&ctx);
         u.start_pending_update();
-        self_update::record_failure(&paths, "ArtCraft Launcher is still running");
+        self_update::record_failure(&paths, "Freehold is still running");
         u.check_now(&ctx);
-        assert_eq!(u.status(), &Status::InstallFailed("ArtCraft Launcher is still running".into()));
+        assert_eq!(u.status(), &Status::InstallFailed("Freehold is still running".into()));
 
         // The retry's worker, as `start_install` starts it.
         let exiting = handoff(&mut u.exiting);
