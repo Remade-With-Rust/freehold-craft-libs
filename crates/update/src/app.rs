@@ -26,7 +26,7 @@ pub struct App {
 }
 
 /// The developer of every app in the storytold organisation.
-pub const DEVELOPER: &str = "ArtCraft";
+pub const DEVELOPER: &str = "Freehold";
 
 impl App {
     /// An app with no former names and no icon.
@@ -36,7 +36,7 @@ impl App {
 
     /// `ai.storyteller.<id>`: macOS bundle id, Flatpak id and Linux desktop-file id.
     pub fn bundle_id(&self) -> String {
-        format!("ai.storyteller.{}", self.id)
+        format!("network.mata.{}", self.id)
     }
 
     pub fn releases_url(&self) -> String {
@@ -49,7 +49,7 @@ impl App {
 
     /// The app's page on getartcraft.com.
     pub fn website(&self) -> String {
-        format!("https://getartcraft.com/apps/{}", self.id)
+        format!("https://mata.network/help/{}", self.id)
     }
 
     /// Asset stems this app's releases may use, current first.
@@ -75,10 +75,10 @@ mod tests {
     #[test]
     fn former_names_follow_the_current_one() {
         let pdf =
-            App { former_ids: &["printcraft"], former_names: &["PrintCraft"], ..App::new("pdfcraft", "PdfCraft", "PDFs", "storytold/pdfcraft") };
+            App { former_ids: &["printcraft"], former_names: &["PrintCraft"], ..App::new("pdfcraft", "PdfCraft", "PDFs", "freehold/pdfcraft") };
         assert_eq!(pdf.stems().collect::<Vec<_>>(), ["pdfcraft", "printcraft"]);
         assert_eq!(pdf.names().collect::<Vec<_>>(), ["PdfCraft", "PrintCraft"]);
-        assert_eq!(pdf.bundle_id(), "ai.storyteller.pdfcraft");
-        assert_eq!(pdf.releases_url(), "https://github.com/storytold/pdfcraft/releases");
+        assert_eq!(pdf.bundle_id(), "network.mata.pdfcraft");
+        assert_eq!(pdf.releases_url(), "https://github.com/freehold/pdfcraft/releases");
     }
 }

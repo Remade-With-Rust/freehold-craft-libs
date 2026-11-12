@@ -34,7 +34,7 @@ fn the_remote_agents_take_plain_http_only_with_a_local_mirror() {
     let (base, seen) = serve();
     let http = Http::new("craft-update-tests/0").unwrap();
     // `get_api` and `redirect_target` always use the agents for remote hosts.
-    let api = http.get_api(&format!("{base}/repos/storytold/x/releases"), None);
+    let api = http.get_api(&format!("{base}/repos/freehold/x/releases"), None);
     let redirect = http.redirect_target(&format!("{base}/releases/latest"));
     if cfg!(feature = "local-mirror") {
         assert!(matches!(api, Ok(Fetched::Body { .. })), "{api:?}");

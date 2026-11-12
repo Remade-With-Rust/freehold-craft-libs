@@ -60,7 +60,11 @@ pub const BLOB_MAGIC: &[u8] = b"\n\0VCBLOBS\0";
 /// The most pixels on the longer side of the embedded `preview`.
 pub const PREVIEW_MAX: u32 = 256;
 /// The file extension, and the `format` name since version 3.
-pub const EXTENSION: &str = "vectorcraft";
+pub const EXTENSION: &str = "free-vector";
+/// The `format` name Freehold Vector writes in versions 3 and later (Freehold).
+pub const FORMAT: &str = "freehold-vector";
+/// VectorCraft's extension and `format` name, still read and never written (Freehold).
+pub const OLD_EXTENSION: &str = "vectorcraft";
 /// The extension and `format` name from before the rename (DrawCraft), still read; VectorCraft
 /// writes it for versions 1 and 2.
 pub const LEGACY_EXTENSION: &str = "drawcraft";
@@ -74,7 +78,7 @@ pub const MAX_ENTRY: u64 = 1 << 30;
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
-    #[error("not a VectorCraft file: format is `{0}`")]
+    #[error("not a Freehold Vector file: format is `{0}`")]
     Format(String),
     #[error("file version {0} is newer than this reader supports ({VERSION})")]
     TooNew(u32),
@@ -147,7 +151,7 @@ impl<D> File<D> {
     /// A file of the current [`VERSION`] holding `document`, with no other members.
     pub fn new(document: D) -> Self {
         Self {
-            format: EXTENSION.into(),
+            format: FORMAT.into(),
             version: VERSION,
             generator: None,
             preview: None,
@@ -303,7 +307,7 @@ fn lenient<'de, De: serde::Deserializer<'de>, T: Deserialize<'de>>(d: De) -> Res
 /// [`VERSION`] passes, 0 included, as VectorCraft opens them; [`MIN_VERSION`] limits only the
 /// versions VectorCraft writes.
 pub fn check(format: &str, version: u32) -> Result<(), Error> {
-    if format != EXTENSION && format != LEGACY_EXTENSION {
+    if format != FORMAT && format != OLD_EXTENSION && format != LEGACY_EXTENSION {
         return Err(Error::Format(format.into()));
     }
     if version > VERSION {
@@ -509,7 +513,7 @@ pub fn sniff(head: &[u8]) -> bool {
     } else {
         head.get(..HEAD).unwrap_or(head)
     };
-    format_member(head).is_some_and(|f| f == EXTENSION || f == LEGACY_EXTENSION)
+    format_member(head).is_some_and(|f| f == FORMAT || f == OLD_EXTENSION || f == LEGACY_EXTENSION)
 }
 
 /// The string value of the top-level `format` member of the object `text` starts, with keys and
@@ -704,5 +708,25 @@ impl<'a> Tail<'a> {
         }
         w.write_all(BLOB_MAGIC)?;
         self.parts.iter().try_for_each(|p| w.write_all(p.bytes))
+    }
+}
+
+
+#[cfg(test)]
+mod freehold_tests {
+    use super::*;
+
+    /// A file VectorCraft wrote (`"format": "vectorcraft"`) and one DrawCraft wrote still read; a new
+    /// file says Freehold Vector's name (Freehold).
+    #[test]
+    fn freehold_names_are_written_and_the_old_ones_still_read() {
+        assert!(check(FORMAT, VERSION).is_ok());
+        assert!(check(OLD_EXTENSION, VERSION).is_ok(), "VectorCraft's files must still open");
+        assert!(check(LEGACY_EXTENSION, 1).is_ok());
+        assert!(check("other", VERSION).is_err());
+        assert!(sniff(br#"{"format":"freehold-vector","version":4,"document":{}}"#));
+        assert!(sniff(br#"{"format":"vectorcraft","version":4,"document":{}}"#), "VectorCraft's files must still be recognised");
+        assert_eq!(File::new(0u8).format, FORMAT);
+        assert_eq!(EXTENSION, "free-vector");
     }
 }

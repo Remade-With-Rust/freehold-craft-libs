@@ -409,7 +409,7 @@ mod tests {
     #[test]
     fn download_opens_only_a_safe_release_page() {
         let with = |url: &str| Release { html_url: url.into(), ..newer() };
-        let page = "https://github.com/storytold/photocraft/releases/tag/v9.0.0";
+        let page = "https://github.com/freehold/photocraft/releases/tag/v9.0.0";
         assert_eq!(download_action(&PHOTOCRAFT, &with(page)), Action::OpenUrl(page.into()));
         let releases = Action::OpenUrl(PHOTOCRAFT.releases_url());
         for bad in [
@@ -420,7 +420,7 @@ mod tests {
             "https://evil.example/a|calc",
             "https://user@evil.example/",
             "https://x.example/a b",
-            "https://github.com/storytold/photocraft/releases/tag/v9&calc",
+            "https://github.com/freehold/photocraft/releases/tag/v9&calc",
         ] {
             assert_eq!(download_action(&PHOTOCRAFT, &with(bad)), releases, "{bad:?}");
         }

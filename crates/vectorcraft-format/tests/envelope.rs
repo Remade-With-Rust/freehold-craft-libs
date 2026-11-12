@@ -1,7 +1,7 @@
 use std::io::Write;
 
 use craft_vectorcraft_format::{
-    BLOB_MAGIC, Contents, EXTENSION, Entries, Error, File, Head, INLINE_MAX, Image, LEGACY_EXTENSION, MAX_ENTRY, ReadError, Tail, VERSION, base64,
+    BLOB_MAGIC, Contents, Entries, Error, FORMAT, File, Head, INLINE_MAX, Image, LEGACY_EXTENSION, MAX_ENTRY, OLD_EXTENSION, ReadError, Tail, VERSION, base64,
     check, entry, is_compressed, json_part, marker_at, sniff, split_tail,
 };
 use serde::de::IgnoredAny;
@@ -63,7 +63,7 @@ fn full_file(pdf: &[u8]) -> (File<Doc>, Tail<'_>) {
 fn a_version_4_file_with_members_after_the_json_is_written_as_the_app_writes_it() {
     let pdf = pdf();
     let (file, tail) = full_file(&pdf);
-    let mut expected = br#"{"format":"vectorcraft","version":4,"generator":"VectorCraft 0.17.0","preview":{"mime":"image/png","data":"iVBORw0KGgo="},"pdf":{"mime":"application/pdf","blob":[0,8192]},"document":{"layers":[{"name":"Layer 1"}]},"images":{"k":{"mime":"image/png","data":"AQID+g=="}}}"#.to_vec();
+    let mut expected = br#"{"format":"freehold-vector","version":4,"generator":"VectorCraft 0.17.0","preview":{"mime":"image/png","data":"iVBORw0KGgo="},"pdf":{"mime":"application/pdf","blob":[0,8192]},"document":{"layers":[{"name":"Layer 1"}]},"images":{"k":{"mime":"image/png","data":"AQID+g=="}}}"#.to_vec();
     expected.extend(b"\n\0VCBLOBS\0");
     expected.extend(&pdf);
     assert_eq!(written(&file, &tail, false), expected);
@@ -76,7 +76,7 @@ fn a_pretty_file_without_optional_members_is_written_as_the_app_writes_it() {
     let mut file = File::new(doc());
     file.generator = Some("VectorCraft 0.17.0".into());
     let expected = r#"{
-  "format": "vectorcraft",
+  "format": "freehold-vector",
   "version": 4,
   "generator": "VectorCraft 0.17.0",
   "document": {
@@ -390,10 +390,10 @@ fn the_marker_is_found_where_the_writer_puts_it_in_the_first_bytes() {
 
 #[test]
 fn check_refuses_other_formats_and_newer_versions() {
-    assert_eq!(check(EXTENSION, VERSION), Ok(()));
+    assert_eq!(check(FORMAT, VERSION), Ok(()));
     assert_eq!(check(LEGACY_EXTENSION, 1), Ok(()));
     assert_eq!(check("other", 1), Err(Error::Format("other".into())));
-    assert_eq!(check(EXTENSION, VERSION + 1), Err(Error::TooNew(VERSION + 1)));
+    assert_eq!(check(FORMAT, VERSION + 1), Err(Error::TooNew(VERSION + 1)));
     assert!(File::<Doc>::read(br#"{"format":"vectorcraft","version":4}"#).is_err());
     let minimal = File::<Doc>::read(br#"{"format":"vectorcraft","version":4,"document":{"layers":[]}}"#).unwrap();
     assert!(minimal.images.is_empty() && minimal.generator.is_none());
@@ -411,7 +411,7 @@ fn sniff_needs_a_vectorcraft_format_member() {
     let esc = |s: &str| s.replace('|', "\\");
     let escaped = esc(r#"{"|u0066ormat":"vector|u0063raft","version":4,"document":{"layers":[]}}"#);
     assert!(sniff(escaped.as_bytes()));
-    assert_eq!(File::<Doc>::read(escaped.as_bytes()).unwrap().format, EXTENSION);
+    assert_eq!(File::<Doc>::read(escaped.as_bytes()).unwrap().format, OLD_EXTENSION);
     assert!(sniff(esc(r#"{"format":"draw|u0063raft"}"#).as_bytes()));
     for no in [r#"{"form|u0061t":"other","format":"vectorcraft"}"#, r#"{"format":"vectorcraft|u0021"}"#, r#"{"format":"vectorcraft|"}"#] {
         assert!(!sniff(esc(no).as_bytes()), "{no}");
