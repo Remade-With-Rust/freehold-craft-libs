@@ -16,6 +16,23 @@
 //! | `handoff` | app → host | `name`, and `bytes` or `file` + `size` |
 //! | `handoff-done` | host → app | `name`, `app` |
 //!
+//! Freehold adds these, all optional for both sides (a host that doesn't know a kind drops it; an
+//! app that is never sent `request-save` just waits for its own Save):
+//!
+//! | Kind | Direction | Fields |
+//! |---|---|---|
+//! | `save` | app → host | also `reason?`: `"no-target"` when the opened file can't take this Save (see below) |
+//! | `snapshot` | app → host | `name`, `bytes`: a recovery copy of unsaved work; marks nothing saved |
+//! | `print` | app → host | `name`, `bytes`: a PDF to print, which the host prints from its own origin |
+//! | `opened` | app → host | `name`, `repaired?`: a file the host sent is open |
+//! | `open-failed` | app → host | `name`, `error`, `code?`: a file the host sent couldn't be opened |
+//! | `fonts-missing` | app → host | `scripts`: ISO 15924 scripts the font pack couldn't supply |
+//! | `request-save` | host → app | none: save as the app's own Save does; the file comes as `save` |
+//!
+//! `reason: "no-target"` goes with `saveAs: true` on a Save (never a Save As the person chose) of a
+//! file the app can't write back in its own format: the host stores it as a new file. After
+//! `open-failed` an app sends no `save` and no `snapshot` until a file opens.
+//!
 //! A host answers `saved` only for a `save` that carries an `id`; an app that sends none treats a
 //! save as done once it is posted. Fields marked `?` are optional, so the bridges shipped before
 //! this crate already speak version 1. Those bridges put the app's own release in `ready`'s
@@ -74,6 +91,16 @@ pub enum Outgoing {
     Dirty,
     Failed,
     Handoff,
+    /// A recovery copy of unsaved work (Freehold).
+    Snapshot,
+    /// A PDF for the host to print (Freehold).
+    Print,
+    /// A file the host sent is open (Freehold).
+    Opened,
+    /// A file the host sent couldn't be opened (Freehold).
+    OpenFailed,
+    /// Scripts the font pack couldn't supply (Freehold).
+    FontsMissing,
 }
 
 /// What a host sends to an app.
@@ -83,6 +110,8 @@ pub enum Incoming {
     Open,
     Saved,
     HandoffDone,
+    /// Save as the app's own Save does (Freehold).
+    RequestSave,
 }
 
 impl Outgoing {
@@ -93,12 +122,21 @@ impl Outgoing {
             Self::Dirty => "dirty",
             Self::Failed => "failed",
             Self::Handoff => "handoff",
+            Self::Snapshot => "snapshot",
+            Self::Print => "print",
+            Self::Opened => "opened",
+            Self::OpenFailed => "open-failed",
+            Self::FontsMissing => "fonts-missing",
         }
     }
 }
 
+/// Why a Save goes to the host as a new file although the person didn't choose Save As (Freehold):
+/// the file the host sent can't be written back in its own format.
+pub const REASON_NO_TARGET: &str = "no-target";
+
 impl Incoming {
-    pub const ALL: [Self; 4] = [Self::Host, Self::Open, Self::Saved, Self::HandoffDone];
+    pub const ALL: [Self; 5] = [Self::Host, Self::Open, Self::Saved, Self::HandoffDone, Self::RequestSave];
 
     pub const fn kind(self) -> &'static str {
         match self {
@@ -106,6 +144,7 @@ impl Incoming {
             Self::Open => "open",
             Self::Saved => "saved",
             Self::HandoffDone => "handoff-done",
+            Self::RequestSave => "request-save",
         }
     }
 
@@ -207,6 +246,28 @@ mod tests {
             assert_eq!(Incoming::parse("gridcraft", &message_type("gridcraft", kind.kind())), Some(kind));
         }
         assert_eq!(message_type("cadcraft", Outgoing::Handoff.kind()), "cadcraft:handoff");
+    }
+
+    /// Freehold's kinds: the types a host sees and the one it sends.
+    #[test]
+    fn freehold_kinds_have_their_types() {
+        let out = [
+            (Outgoing::Snapshot, "deckcraft:snapshot"),
+            (Outgoing::Print, "deckcraft:print"),
+            (Outgoing::Opened, "deckcraft:opened"),
+            (Outgoing::OpenFailed, "deckcraft:open-failed"),
+            (Outgoing::FontsMissing, "deckcraft:fonts-missing"),
+        ];
+        for (kind, ty) in out {
+            assert_eq!(message_type("deckcraft", kind.kind()), ty);
+        }
+        assert_eq!(Incoming::parse("deckcraft", "deckcraft:request-save"), Some(Incoming::RequestSave));
+        // What the app sends is never a message to it.
+        for (_, ty) in out {
+            assert_eq!(Incoming::parse("deckcraft", ty), None, "{ty}");
+        }
+        assert_eq!(Incoming::parse("deckcraft", "gridcraft:request-save"), None);
+        assert_eq!(REASON_NO_TARGET, "no-target");
     }
 
     #[test]

@@ -44,6 +44,8 @@ pub enum Message {
     Saved { id: String },
     /// The host gave a handed-off file to the app that edits it.
     HandoffDone { name: String, app: String },
+    /// Save as the app's own Save does; the file goes back as `save` (Freehold).
+    RequestSave,
 }
 
 enum Transport {
@@ -150,13 +152,61 @@ impl Host {
     /// `id`, the host answers [`Message::Saved`] once it is stored; without one the save is done
     /// once it is posted. The bytes go as a transferred `ArrayBuffer`.
     pub fn post_save(&self, name: &str, bytes: &[u8], id: Option<&str>, save_as: bool) -> Result<(), String> {
+        self.post_save_with_reason(name, bytes, id, save_as, None)
+    }
+
+    /// [`Self::post_save`] with a `reason` (Freehold): [`crate::REASON_NO_TARGET`] for a Save that
+    /// must become a new file because the opened one can't take it.
+    pub fn post_save_with_reason(&self, name: &str, bytes: &[u8], id: Option<&str>, save_as: bool, reason: Option<&str>) -> Result<(), String> {
         let buffer = js_sys::Uint8Array::from(bytes).buffer();
         let mut fields =
             vec![("name", JsValue::from(file_name(Some(name), "document"))), ("bytes", buffer.clone().into()), ("saveAs", save_as.into())];
         if let Some(id) = id {
             fields.push(("id", id.into()));
         }
+        if let Some(reason) = reason {
+            fields.push(("reason", reason.into()));
+        }
         self.post(Outgoing::Save, &fields, Some(&buffer))
+    }
+
+    /// A recovery copy of unsaved work (Freehold). It marks nothing saved. The bytes go as a
+    /// transferred `ArrayBuffer`.
+    pub fn post_snapshot(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
+        let buffer = js_sys::Uint8Array::from(bytes).buffer();
+        self.post(Outgoing::Snapshot, &[("name", file_name(Some(name), "document").into()), ("bytes", buffer.clone().into())], Some(&buffer))
+    }
+
+    /// A PDF for the host to print from its own origin (Freehold): a framed, sandboxed app can't
+    /// show a print dialog for a PDF itself.
+    pub fn post_print(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
+        let buffer = js_sys::Uint8Array::from(bytes).buffer();
+        self.post(Outgoing::Print, &[("name", file_name(Some(name), "document.pdf").into()), ("bytes", buffer.clone().into())], Some(&buffer))
+    }
+
+    /// A file the host sent is open (Freehold); `repaired`: it was damaged and opened as a repaired
+    /// copy, which the app won't save over the original.
+    pub fn post_opened(&self, name: &str, repaired: bool) -> Result<(), String> {
+        let mut fields = vec![("name", JsValue::from(file_name(Some(name), "document")))];
+        if repaired {
+            fields.push(("repaired", true.into()));
+        }
+        self.post(Outgoing::Opened, &fields, None)
+    }
+
+    /// A file the host sent couldn't be opened (Freehold), with a short machine-readable `code`.
+    pub fn post_open_failed(&self, name: &str, error: &str, code: Option<&str>) -> Result<(), String> {
+        let mut fields = vec![("name", JsValue::from(file_name(Some(name), "document"))), ("error", error.into())];
+        if let Some(code) = code {
+            fields.push(("code", code.into()));
+        }
+        self.post(Outgoing::OpenFailed, &fields, None)
+    }
+
+    /// Scripts (ISO 15924) the font pack couldn't supply (Freehold).
+    pub fn post_fonts_missing(&self, scripts: &[String]) -> Result<(), String> {
+        let list: js_sys::Array = scripts.iter().map(|s| JsValue::from_str(s)).collect();
+        self.post(Outgoing::FontsMissing, &[("scripts", list.into())], None)
     }
 
     /// The app couldn't start, couldn't take a document, or a save went unconfirmed (`id`).
@@ -213,6 +263,7 @@ fn read(kind: Incoming, data: &JsValue) -> Option<Message> {
         Incoming::HandoffDone => {
             Message::HandoffDone { name: string(data, "name").unwrap_or_default(), app: string(data, "app").unwrap_or_default() }
         }
+        Incoming::RequestSave => Message::RequestSave,
     })
 }
 
@@ -327,6 +378,13 @@ mod tests {
             panic!("an open with a Blob is read");
         };
         assert_eq!(data.size(), 5.0);
+    }
+
+    #[wasm_bindgen_test]
+    fn a_request_save_needs_no_fields() {
+        for data in [JsValue::NULL, obj(&[]), obj(&[("name", "x".into())])] {
+            assert!(matches!(read(Incoming::RequestSave, &data), Some(Message::RequestSave)));
+        }
     }
 
     #[wasm_bindgen_test]

@@ -49,3 +49,19 @@ if let Some(host) = craft_web_host::web::Host::connect("pdfcraft", &canvas) {
 ```
 
 The page command API is [`craft-web-api`](../web-api/README.md) (storytold/craft-libs#413): `window.<app>.request` and the command functions. It sits beside these messages. Opening, saving, the document name and the dirty flag stay here.
+
+
+## Freehold additions
+
+Freehold's MATA hosts each tool in its own short-lived webview and keeps the files, crash-recovery
+copies and print jobs itself. These kinds are added for it; all are optional for both sides.
+
+| Kind | Direction | Fields | Meaning |
+|---|---|---|---|
+| `save` | app → host | also `reason?` | `"no-target"` with `saveAs: true`: a Save (not a Save As the person chose) of a file the app can't write back in its own format; the host stores a new file |
+| `snapshot` | app → host | `name`, `bytes` | a recovery copy of unsaved work; marks nothing saved |
+| `print` | app → host | `name`, `bytes` | a PDF to print; the host prints it from its own origin |
+| `opened` | app → host | `name`, `repaired?` | a file the host sent is open |
+| `open-failed` | app → host | `name`, `error`, `code?` | a file the host sent couldn't be opened; no `save` or `snapshot` follows until a file opens |
+| `fonts-missing` | app → host | `scripts` | ISO 15924 scripts the font pack couldn't supply |
+| `request-save` | host → app | none | save as the app's own Save does; the file arrives as `save` |

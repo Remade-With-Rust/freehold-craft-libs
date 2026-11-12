@@ -79,13 +79,13 @@ fn offered_release(json: &str, repo: &str, current_version: &str) -> Result<Opti
 }
 
 #[cfg(test)]
-pub(crate) const TEST_AGENT: &str = "ArtCraft-Launcher-Test/0.0";
+pub(crate) const TEST_AGENT: &str = "Freehold-Test/0.0";
 
 #[cfg(test)]
 mod offer_tests {
     use super::offered_release;
 
-    const REPO: &str = "storytold/photocraft";
+    const REPO: &str = "freehold/photocraft";
     const LIST: &str = r#"[{"tag_name":"v0.17.0","prerelease":false,"draft":false,"assets":[]},
         {"tag_name":"v0.16.4","prerelease":false,"draft":false,"assets":[]}]"#;
 

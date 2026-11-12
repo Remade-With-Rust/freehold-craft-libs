@@ -28,7 +28,7 @@ pub const PATH_ENV: &str = "CRAFT_VERSIONS_FILE";
 
 /// The line a Flatpak app's manifest adds to its `finish-args` so it can read the file. It names
 /// the folder [`Pins::default_path`] uses; the two change together or Flatpak apps lose the file.
-pub const FLATPAK_GRANT: &str = "--filesystem=xdg-data/ArtCraft/versions:ro";
+pub const FLATPAK_GRANT: &str = "--filesystem=xdg-data/Freehold/versions:ro";
 
 /// Which published build an app follows. A pinned version never changes on its own.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,7 +69,7 @@ impl Pins {
         if let Some(path) = std::env::var_os(PATH_ENV).map(PathBuf::from).filter(|p| p.is_absolute()) {
             return Some(path);
         }
-        crate::folders::host_data_local_dir().map(|d| d.join("ArtCraft").join("versions").join("versions.json"))
+        crate::folders::host_data_local_dir().map(|d| d.join("Freehold").join("versions").join("versions.json"))
     }
 
     /// Reads `path`. A missing or damaged file reads as empty: every app follows stable releases.
