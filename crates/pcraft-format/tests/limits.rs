@@ -93,8 +93,8 @@ fn messages_read_as_photocraft_s() {
     let none: &[craft_pcraft_format::Step] = &[];
     let too_new = craft_pcraft_format::migrate(&mut serde_json::json!({"format_version": 2, "generator": "g"}), none, 1).err().map(|e| e.to_string());
     assert_eq!(too_new.as_deref(), Some("bundle written by a newer version (format 2, this build reads up to 1)"));
-    assert_eq!(Error::Corrupt("x".into()).to_string(), "corrupt .pcraft bundle: x");
-    assert_eq!(Error::Unsupported("x".into()).to_string(), "unsupported .pcraft feature: x");
+    assert_eq!(Error::Corrupt("x".into()).to_string(), "corrupt .free-photo bundle: x");
+    assert_eq!(Error::Unsupported("x".into()).to_string(), "unsupported .free-photo feature: x");
     assert_eq!(Error::LimitExceeded("x".into()).to_string(), "limit exceeded: x");
     let deep = check_manifest(&nested(368), &Limits::default()).err().map(|e| e.to_string());
     assert_eq!(deep.as_deref(), Some("limit exceeded: manifest JSON nested deeper than 367 levels"));

@@ -45,7 +45,9 @@ pub use read::{read_manifest, read_manifest_with};
 pub const FORMAT_VERSION: u32 = 1;
 
 /// File extension of the bundle, without the dot.
-pub const EXTENSION: &str = "pcraft";
+pub const EXTENSION: &str = "free-photo";
+/// PhotoCraft's extension, still read and never written (Freehold).
+pub const OLD_EXTENSION: &str = "pcraft";
 
 /// The directory of the tiles.
 pub const TILES_DIR: &str = "tiles";
@@ -169,10 +171,10 @@ impl TileRef {
 #[non_exhaustive]
 pub enum Error {
     /// The manifest breaks the format.
-    #[error("corrupt .pcraft bundle: {0}")]
+    #[error("corrupt .free-photo bundle: {0}")]
     Corrupt(String),
     /// The manifest needs a migration step the caller did not pass.
-    #[error("unsupported .pcraft feature: {0}")]
+    #[error("unsupported .free-photo feature: {0}")]
     Unsupported(String),
     /// The manifest's `format_version` is newer than the version the caller reads.
     #[error("bundle written by a newer version (format {found}, this build reads up to {supported})")]
@@ -192,4 +194,16 @@ pub enum Error {
     /// The manifest is not valid JSON, or a member does not have the type the reader expects.
     #[error("manifest JSON: {0}")]
     Json(#[from] serde_json::Error),
+}
+
+
+#[cfg(test)]
+mod freehold_tests {
+    /// Freehold Photo writes `.free-photo` and keeps PhotoCraft's `.pcraft` as the one it reads.
+    #[test]
+    fn the_new_extension_is_written_and_the_old_one_named() {
+        assert_eq!(super::EXTENSION, "free-photo");
+        assert_eq!(super::OLD_EXTENSION, "pcraft");
+        assert!(super::Error::Corrupt("x".into()).to_string().contains(".free-photo"));
+    }
 }

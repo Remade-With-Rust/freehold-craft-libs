@@ -116,7 +116,7 @@ fn the_document_can_be_any_json_value() {
 
 #[test]
 fn entry_names_match_the_bundle_layout() {
-    assert_eq!(EXTENSION, "pcraft");
+    assert_eq!(EXTENSION, "free-photo");
     assert_eq!(MANIFEST, "manifest.json");
     assert_eq!(THUMB, "thumb.png");
     assert_eq!(COMPOSITE, "composite/preview.png");
