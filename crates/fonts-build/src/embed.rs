@@ -695,10 +695,10 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotSet => {
-                write!(f, "{REQUIRED_VAR}=1 but {DIR_VAR} is not: set {DIR_VAR} to the absolute path of a storytold/craft-fonts checkout")
+                write!(f, "{REQUIRED_VAR}=1 but {DIR_VAR} is not: set {DIR_VAR} to the absolute path of a freehold/craft-fonts checkout")
             }
             Self::Read { path, source } => {
-                write!(f, "cannot read {} ({DIR_VAR} must be the absolute path of a storytold/craft-fonts checkout): {source}", path.display())
+                write!(f, "cannot read {} ({DIR_VAR} must be the absolute path of a freehold/craft-fonts checkout): {source}", path.display())
             }
             Self::Parse { manifest, error } => write!(f, "{}: {error}", manifest.display()),
             Self::NoFaces { manifest } => write!(f, "{REQUIRED_VAR}=1 but no face in {} was selected", manifest.display()),

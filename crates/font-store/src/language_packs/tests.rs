@@ -9,7 +9,7 @@ use std::time::Duration;
 use super::*;
 use crate::store::Caller;
 
-const RELEASE: &str = "https://github.com/storytold/craft-i18n/releases/download/language-packs-1/";
+const RELEASE: &str = "https://github.com/freehold/craft-i18n/releases/download/language-packs-1/";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum IoFailure {
@@ -205,7 +205,7 @@ fn setup(name: &str) -> (FontStore, Server, PackIndexPin, Vec<u8>) {
     server.serve("release/nl.tar.zst", &archive);
     server.serve("release/index.json", &index);
     let sha: &'static str = Box::leak(sha256_hex(&index).into_boxed_str());
-    let pin = PackIndexPin { url: "https://github.com/storytold/craft-i18n/releases/download/language-packs-1/index.json", sha256: sha };
+    let pin = PackIndexPin { url: "https://github.com/freehold/craft-i18n/releases/download/language-packs-1/index.json", sha256: sha };
     let store = FontStore::new(temp(name), Caller::User).with_client(server.client());
     store.enable_network().unwrap();
     (store, server, pin, archive)
