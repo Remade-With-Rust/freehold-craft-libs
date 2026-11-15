@@ -72,4 +72,4 @@ pub fn now() -> i64 {
 }
 
 #[cfg(test)]
-pub(crate) const TEST_AGENT: &str = "ArtCraft-Launcher-Test/0.0";
+pub(crate) const TEST_AGENT: &str = "Freehold-Test/0.0";
